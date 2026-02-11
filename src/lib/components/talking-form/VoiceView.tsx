@@ -49,6 +49,9 @@ export function VoiceView({
   const lastSpokenIndexRef = useRef(-1)
   const sendMessageRef = useRef(sendMessage)
   sendMessageRef.current = sendMessage
+  const startRecordingRef = useRef(() => {})
+  const pendingFieldRef = useRef(pendingField)
+  pendingFieldRef.current = pendingField
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -85,6 +88,8 @@ export function VoiceView({
         audio.onended = () => {
           setIsSpeaking(false)
           URL.revokeObjectURL(url)
+          // Auto-start recording after TTS finishes
+          if (pendingFieldRef.current) startRecordingRef.current()
         }
         audio.onerror = () => {
           setIsSpeaking(false)
@@ -99,6 +104,7 @@ export function VoiceView({
   }, [voiceEndpoint])
 
   const startRecording = useCallback(async () => {
+    if (isRecording || isSpeaking) return
     setError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -121,7 +127,9 @@ export function VoiceView({
     } catch (err) {
       setError("Microphone access denied. Please allow microphone access.")
     }
-  }, [])
+  }, [isRecording, isSpeaking])
+
+  startRecordingRef.current = startRecording
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
@@ -258,18 +266,14 @@ export function VoiceView({
       {!isSubmitted && pendingField && (
         <div className="flex justify-center pt-4">
           <button
-            onMouseDown={startRecording}
-            onMouseUp={stopRecording}
-            onMouseLeave={isRecording ? stopRecording : undefined}
-            onTouchStart={startRecording}
-            onTouchEnd={stopRecording}
+            onClick={isRecording ? stopRecording : startRecording}
             disabled={noEndpoint || isSpeaking}
             className={cn(
               "w-16 h-16 rounded-full flex items-center justify-center transition-all",
               "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               "disabled:opacity-50 disabled:cursor-not-allowed",
               isRecording
-                ? "bg-destructive text-white scale-110"
+                ? "bg-destructive text-white scale-110 animate-pulse"
                 : "bg-primary text-primary-foreground hover:bg-primary/90"
             )}
           >
@@ -283,7 +287,7 @@ export function VoiceView({
       )}
       {!isSubmitted && pendingField && (
         <p className="text-center text-xs text-muted-foreground pt-2">
-          {isRecording ? "Release to send" : isSpeaking ? "Listening to answer..." : "Hold to speak"}
+          {isRecording ? "Tap to send" : isSpeaking ? "Speaking..." : "Listening starts after voice"}
         </p>
       )}
     </div>
