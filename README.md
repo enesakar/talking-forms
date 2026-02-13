@@ -2,6 +2,9 @@
 
 Turn any form into a conversational experience. Three ways to fill it out — traditional form, AI-powered chat, or voice.
 
+
+https://github.com/user-attachments/assets/07b6f5f0-c416-462f-b810-77e79954e0e4
+
 ## Install
 
 ```bash
